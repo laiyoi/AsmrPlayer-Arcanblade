@@ -1,0 +1,38 @@
+name: Build Windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.8.3
+          arch: win64_msvc2022_64
+          modules: qtmultimedia qtpdf
+          cache: true
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Deploy Qt runtime
+        run: '& "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --compiler-runtime --no-translations build/Release/Arcanblade.exe'
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcanblade-windows-x64
+          path: build/Release/
+          if-no-files-found: error
